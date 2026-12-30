@@ -1,0 +1,4 @@
+# Downloaded datasets and generated artifacts
+data/
+.ipynb_checkpoints/
+__pycache__/
