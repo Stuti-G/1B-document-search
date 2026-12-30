@@ -44,7 +44,13 @@ See [demo/README.md](demo/README.md) for full setup, testing, and stage-by-stage
 
 The demo includes a **Pinterest-inspired light-mode web UI** (`demo/ui/`) featuring multi-turn chat with grounded extractive citations, per-turn latency/funnel/overlap metrics, a masonry pin grid with live tombstone deletion checks, a Controls popover (mode, fusion, compression, ACL filters, failure simulation), and a Benchmarks drawer.
 
-> **UI screenshots:** Running inside WSL without a local Linux Chrome/Playwright binary prevents automated screenshot capture. To add them later, open `http://localhost:8080` and drop captures into `docs/assets/`.
+![Chat view with grounded answer, per-turn metrics, and masonry document cards](docs/assets/ui_chat.jpg)
+
+![Benchmarks drawer showing FiQA-2018 ablation and HNSW speed-vs-recall](docs/assets/ui_benchmarks_top.jpg)
+
+| Pipeline Controls | Benchmarks Details & Acceptance Report |
+| :---: | :---: |
+| ![Pipeline Controls popover](docs/assets/ui_controls.png) | ![Benchmarks drawer details, acceptance criteria, slices, and miss analysis](docs/assets/ui_benchmarks_details.png) |
 
 ## Documentation
 
