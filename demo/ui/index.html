@@ -1,0 +1,216 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="color-scheme" content="light" />
+  <title>FiQA Search · Hybrid Document Search Demo</title>
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <!-- Sticky Pinterest-inspired top header (pure light mode) -->
+  <header class="topbar">
+    <div class="topbar-inner">
+      <button class="brand" id="brandBtn" type="button" title="Reset to home view">
+        <span class="brand-dot" aria-hidden="true">1B</span>
+        <span class="brand-copy">
+          <span class="brand-title">FiQA Search</span>
+          <span class="brand-sub" id="corpusBadge">57.6k docs</span>
+        </span>
+      </button>
+
+      <form class="search-form" id="chatForm" autocomplete="off">
+        <span class="search-icon" aria-hidden="true">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="11" cy="11" r="8"></circle>
+            <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+          </svg>
+        </span>
+        <input
+          id="queryInput"
+          class="search-input"
+          type="text"
+          placeholder="Ask a finance question or follow up… (e.g., 401k rollover tax implications)"
+          aria-label="Search or chat query"
+        />
+        <button class="clear-btn" id="clearInputBtn" type="button" aria-label="Clear input" hidden>&times;</button>
+        <button class="send-btn" id="sendBtn" type="submit" aria-label="Send query" title="Send">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="5" y1="12" x2="19" y2="12"></line>
+            <polyline points="12 5 19 12 12 19"></polyline>
+          </svg>
+        </button>
+      </form>
+
+      <div class="topbar-actions">
+        <button class="pill-btn" id="controlsBtn" type="button" aria-expanded="false" aria-controls="controlsPopover">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="4" y1="6" x2="20" y2="6"></line>
+            <line x1="7" y1="12" x2="17" y2="12"></line>
+            <line x1="10" y1="18" x2="14" y2="18"></line>
+          </svg>
+          <span>Controls</span>
+        </button>
+        <button class="pill-btn" id="benchmarksBtn" type="button">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="18" y1="20" x2="18" y2="10"></line>
+            <line x1="12" y1="20" x2="12" y2="4"></line>
+            <line x1="6" y1="20" x2="6" y2="14"></line>
+          </svg>
+          <span>Benchmarks</span>
+        </button>
+        <button class="pill-btn ghost" id="newChatBtn" type="button">New chat</button>
+      </div>
+    </div>
+
+    <!-- Horizontal topic pills (Pinterest-style) -->
+    <nav class="topic-strip" id="topicStrip" aria-label="Sample FiQA queries"></nav>
+  </header>
+
+  <!-- Live Controls Popover -->
+  <aside class="popover" id="controlsPopover" hidden>
+    <div class="popover-head">
+      <div>
+        <h3>Pipeline Controls</h3>
+        <p class="muted">Tune retrieval, ACL filters, or simulate failures live.</p>
+      </div>
+      <button class="icon-close" id="closeControlsBtn" type="button" aria-label="Close controls">&times;</button>
+    </div>
+
+    <div class="control-group">
+      <label class="control-label" for="searchModeSelect">Retrieval Mode</label>
+      <select id="searchModeSelect" class="control-select">
+        <option value="hybrid_rerank" selected>Hybrid + Rerank (full pipeline)</option>
+        <option value="hybrid_only">Hybrid merged (skip reranker)</option>
+        <option value="bm25_only">BM25 keyword only</option>
+      </select>
+    </div>
+
+    <div class="control-row">
+      <div class="control-group">
+        <label class="control-label" for="fusionSelect">Fusion</label>
+        <select id="fusionSelect" class="control-select">
+          <option value="weighted" selected>Weighted (α=0.3)</option>
+          <option value="rrf">RRF (k=60)</option>
+        </select>
+      </div>
+      <div class="control-group">
+        <label class="control-label" for="vectorMethodSelect">Vector Index</label>
+        <select id="vectorMethodSelect" class="control-select">
+          <option value="bin1_int8" selected>1-bit + int8 (32× RAM)</option>
+          <option value="hnsw_fp32">HNSW fp32</option>
+          <option value="exact">Exact Flat fp32</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="control-row">
+      <div class="control-group">
+        <label class="control-label" for="rerankKSelect">Rerank K</label>
+        <select id="rerankKSelect" class="control-select">
+          <option value="20">Top 20 (fast)</option>
+          <option value="50" selected>Top 50 (default)</option>
+          <option value="100">Top 100</option>
+        </select>
+      </div>
+      <div class="control-group">
+        <label class="control-label" for="topNSelect">Cards shown</label>
+        <select id="topNSelect" class="control-select">
+          <option value="6">Top 6</option>
+          <option value="10" selected>Top 10</option>
+          <option value="15">Top 15</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="control-group">
+      <span class="control-label">ACL User Groups (in-search filter)</span>
+      <div class="check-pills">
+        <label class="check-pill"><input type="checkbox" value="public" class="acl-check" checked /> public</label>
+        <label class="check-pill"><input type="checkbox" value="team-a" class="acl-check" checked /> team-a</label>
+        <label class="check-pill"><input type="checkbox" value="team-b" class="acl-check" checked /> team-b</label>
+      </div>
+    </div>
+
+    <div class="control-group">
+      <span class="control-label">Options &amp; Failure Simulation</span>
+      <div class="toggle-list">
+        <label class="toggle-item"><input type="checkbox" id="useHistoryToggle" checked /> Use short follow-up chat context</label>
+        <label class="toggle-item"><input type="checkbox" id="failEmbedToggle" /> Simulate embedder down (→ BM25)</label>
+        <label class="toggle-item"><input type="checkbox" id="failRerankToggle" /> Simulate reranker down (→ merged)</label>
+        <label class="toggle-item"><input type="checkbox" id="failCacheToggle" /> Simulate cache down (bypass)</label>
+      </div>
+    </div>
+
+    <div class="popover-footer">
+      <button class="pill-btn small" id="clearCacheBtn" type="button">Clear cache (<span id="cacheCount">0</span>)</button>
+      <button class="pill-btn small" id="clearTombstonesBtn" type="button">Restore deleted (<span id="tombstoneCount">0</span>)</button>
+    </div>
+  </aside>
+
+  <!-- Main Workspace -->
+  <main class="main">
+    <!-- Status notice bar (e.g., if running BM25-only before FAISS index build) -->
+    <div class="notice-banner" id="modeNotice" hidden></div>
+
+    <!-- Welcome / Empty State -->
+    <section class="welcome" id="welcomeView">
+      <div class="welcome-hero">
+        <span class="hero-eyebrow">Not-to-scale prototype · FiQA-2018 · One-time batch index</span>
+        <h1>Hybrid search that pairs exact words with meaning.</h1>
+        <p class="hero-sub">
+          Ask any financial question below. Each answer combines a grounded extractive summary,
+          live per-stage latency and recall diagnostics, and a Pinterest-style board of matched documents.
+        </p>
+      </div>
+
+      <!-- Proof metrics strip (populated from real FiQA artifacts) -->
+      <div class="hero-stats" id="heroStats"></div>
+
+      <!-- Problem -> Solution Masonry inspiration cards -->
+      <div class="masonry welcome-grid" id="welcomeGrid"></div>
+    </section>
+
+    <!-- Active Chat Thread -->
+    <section class="chat-thread" id="chatThread" hidden></section>
+  </main>
+
+  <!-- Pin Detail Modal -->
+  <div class="modal-backdrop" id="docModal" hidden>
+    <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+      <div class="modal-head">
+        <div>
+          <span class="modal-id" id="modalDocId"></span>
+          <h2 id="modalTitle">Document Detail</h2>
+        </div>
+        <button class="icon-close" id="closeModalBtn" type="button" aria-label="Close modal">&times;</button>
+      </div>
+      <div class="modal-meta" id="modalMeta"></div>
+      <div class="modal-scores" id="modalScores"></div>
+      <div class="modal-body" id="modalBody"></div>
+      <div class="modal-footer">
+        <button class="pill-btn" id="modalCopyBtn" type="button">Copy text</button>
+        <button class="pill-btn danger-outline" id="modalTombstoneBtn" type="button">Mark deleted (tombstone)</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Benchmarks Slide-over Drawer -->
+  <div class="drawer-backdrop" id="benchBackdrop" hidden></div>
+  <aside class="drawer" id="benchDrawer" hidden aria-label="FiQA-2018 Benchmarks">
+    <div class="drawer-head">
+      <div>
+        <span class="hero-eyebrow" id="benchSourceLabel">FiQA-2018 · Real artifact metrics</span>
+        <h2>Why this architecture works</h2>
+      </div>
+      <button class="icon-close" id="closeBenchBtn" type="button" aria-label="Close benchmarks">&times;</button>
+    </div>
+    <div class="drawer-content" id="benchContent"></div>
+  </aside>
+
+  <!-- Subtle toast -->
+  <div class="toast" id="toast" hidden></div>
+
+  <script src="/app.js"></script>
+</body>
+</html>
